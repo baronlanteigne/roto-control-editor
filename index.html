@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roto-Control Editor</title>
+<meta name="description" content="Unofficial browser editor for ROTO-CONTROL MIDI setups">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a1613'/%3E%3Cpath d='M4 11.5a5 5 0 1 1 8 0M8 8l2.5-3' fill='none' stroke='%23f5a623' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="ui/style.css">
+</head>
+<body>
+<header class="bar">
+  <strong class="brand">Roto-Control Editor <small class="muted">unofficial</small></strong>
+  <button id="connect">Connect</button>
+  <button id="demo">Demo</button>
+  <span id="device" class="muted"></span>
+  <span class="sep"></span>
+  <button id="open" title="Open ROTO-SETUP .json files (or drop them on the page; one dropped on a setup of Roto is written there)">Open…</button>
+  <input id="file" type="file" accept=".json,application/json" multiple hidden>
+  <button id="save" title="Save this setup as a ROTO-SETUP .json">Save</button>
+  <button id="export" title="Save every setup in use on Roto, as ROTO-SETUP .json files in one .zip">Export All</button>
+  <span class="sep"></span>
+  <button id="undo" title="Ctrl+Z">Undo</button>
+  <button id="redo" title="Ctrl+Shift+Z">Redo</button>
+  <span class="sep"></span>
+  <label class="check" title="Open the setup Roto changes to"><input id="follow" type="checkbox" checked> Follow Roto</label>
+  <label class="check" title="Roto shows the setup and page you select"><input id="roto-follows" type="checkbox" checked> Roto follows</label>
+  <label class="check" title="Turn a knob or press a button on Roto to select it here (the browser asks for MIDI access)"><input id="touch" type="checkbox"> Turn to select</label>
+  <label class="check" title="Writing a control with steps to Roto can change step names in other setups (a fault in Roto's firmware, seen on 4.0.0). On: the editor doesn't write or clear those on Roto. Files aren't affected."><input id="step-guard" type="checkbox" checked> Step-name guard</label>
+  <button id="match" title="Make the colours here look as they do on Roto">Match colours…</button>
+  <span id="status" class="status"></span>
+</header>
+<section id="matching" class="matching" hidden></section>
+<main id="layout" class="layout">
+  <nav id="setups" class="setups" aria-label="Setups"></nav>
+  <section class="work">
+    <div id="head" class="head"></div>
+    <div id="grid" class="grid"></div>
+  </section>
+  <aside id="panel" class="panel"></aside>
+</main>
+<footer class="foot muted">Unofficial: not made by or affiliated with Melbourne Instruments. ROTO-CONTROL and ROTO-SETUP are their names.</footer>
+<script type="module" src="ui/app.js"></script>
+</body>
+</html>

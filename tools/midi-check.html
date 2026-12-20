@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Roto MIDI check</title>
+<style>body { font: 14px system-ui; margin: 20px; } pre { font: 12px ui-monospace, Consolas, monospace; }</style>
+<h1>Roto MIDI check</h1>
+<p>Dev page: lists the MIDI inputs, opens those named "roto" and shows what they send. It sends nothing.</p>
+<p><button id="start">Start</button> <button id="mark">Mark</button> <button id="copy">Copy the log</button></p>
+<pre id="log"></pre>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const hex = (data) => [...data].map((x) => x.toString(16).padStart(2, '0')).join(' ');
+let marks = 0;
+const log = (text) => $('log').append(`${(performance.now() / 1000).toFixed(3).padStart(9)}  ${text}\n`);
+
+$('start').onclick = async () => {
+  try {
+    const access = await navigator.requestMIDIAccess();
+    access.onstatechange = ({ port }) => log(`state   ${port.type} "${port.name}" ${port.state} ${port.connection}`);
+    for (const p of access.inputs.values()) {
+      log(`input   "${p.name}" by "${p.manufacturer}" ${p.state} ${p.connection}`);
+      if (!/roto/i.test(p.name)) continue;
+      try {
+        await p.open();
+        log(`open    "${p.name}" → ${p.connection}`);
+      } catch (e) {
+        log(`open    "${p.name}" FAILED: ${e.name}: ${e.message}`);
+        continue;
+      }
+      p.onmidimessage = ({ data }) => { if (data[0] < 0xf8) log(`midi    "${p.name}" ${hex(data)}`); };
+    }
+  } catch (e) {
+    log(`FAILED: ${e.name}: ${e.message}`);
+  }
+};
+$('mark').onclick = () => log(`------- ${++marks}`);
+$('copy').onclick = () => navigator.clipboard.writeText($('log').textContent);
+</script>
+</html>

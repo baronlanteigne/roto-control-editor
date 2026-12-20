@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+# ROTO-SETUP's bytes, as they are
+test/files/*.json -text
+
+# not in the public copy (tools/release.mjs, git archive)
+/docs/plans export-ignore
+/docs/bug-report-step-names.md export-ignore
+/tools/release.mjs export-ignore

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Roto-Control Editor (core check)</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 1.5rem; display: grid; grid-template-columns: 16rem 1fr; gap: 1rem; }
+  header { grid-column: 1 / -1; display: flex; gap: .5rem; align-items: center; }
+  #names { list-style: none; padding: 0; margin: 0; max-height: 80vh; overflow: auto; }
+  #names li { padding: .15rem .4rem; cursor: pointer; white-space: pre; }
+  #names li.current { font-weight: bold; }
+  #names li:hover { background: #eee; }
+  pre { margin: 0; max-height: 80vh; overflow: auto; background: #f6f6f6; padding: .5rem; }
+</style>
+</head>
+<body>
+<header>
+  <button id="connect">Connect</button>
+  <button id="demo">Demo</button>
+  <button id="save" disabled>Save .json</button>
+  <span id="status">not connected</span>
+</header>
+<ul id="names"></ul>
+<pre id="setup"></pre>
+<script type="module">
+import { connectRoto, isRotoPort, ROTO_FILTER } from './src/webserial.js';
+import { RotoLink } from './src/link.js';
+import { FakeRoto } from './src/demo.js';
+import { readInfo, readSetupNames, readSetup } from './src/device.js';
+import { setupToFile, fileNameFor } from './src/files.js';
+
+const $ = (id) => document.getElementById(id);
+const status = (text) => { $('status').textContent = text; };
+let link = null;
+let connection = null;   // the open serial connection, closed before the next Connect or Demo
+let names = [];
+let shown = null;
+let chooseNext = false;   // after a failure, let the person pick another port
+let busy = false;
+let current = null;   // the setup Roto shows: read at connect, then followed through SET SETUP
+
+/** One action at a time: a click during a read is ignored, so results never mix. */
+const oneAtATime = (fn) => async (...args) => {
+  if (busy) return;
+  busy = true;
+  try {
+    await fn(...args);
+  } catch (e) {
+    status(e.message);
+  } finally {
+    busy = false;
+  }
+};
+
+function markCurrent(si) {
+  [...$('names').children].forEach((li, i) => { li.className = i === si ? 'current' : ''; });
+}
+
+function fromRoto(message) {
+  console.log('from Roto', message);
+  if (message.type === 0x02 && message.sub === 0x03) {   // SET SETUP: SEL on Roto
+    current = message.data[0];
+    markCurrent(current);
+  }
+}
+
+async function start(newLink, label) {
+  link = newLink;
+  const info = await readInfo(link);
+  current = info.current;   // a SEL during the name reads below updates it
+  const head = `${label} · firmware ${info.firmware.version} (${info.firmware.git}) · mode ${info.mode} · page ${info.page + 1}`;
+  status(`${head} · reading names…`);
+  names = await readSetupNames(link);
+  $('names').replaceChildren(...names.map((n, i) => {
+    const li = document.createElement('li');
+    li.textContent = `${String(i + 1).padStart(2, '0')}  ${n}`;
+    li.onclick = oneAtATime(() => show(i));
+    return li;
+  }));
+  markCurrent(current);
+  status(`${head} · 64 names`);
+  await show(current);
+}
+
+async function show(si) {
+  const t0 = performance.now();
+  status(`reading setup ${si + 1}…`);
+  shown = await readSetup(link, si, names[si]);
+  $('setup').textContent = setupToFile(shown);
+  $('save').disabled = false;
+  status(`setup ${si + 1} read in ${Math.round(performance.now() - t0)} ms`);
+}
+
+async function disconnect() {
+  const old = connection;
+  connection = null;
+  link = null;
+  await old?.transport.close();
+}
+
+$('connect').onclick = oneAtATime(async () => {
+  try {
+    await disconnect();
+    let ports = chooseNext ? [] : (await navigator.serial.getPorts()).filter(isRotoPort);
+    if (!ports.length) ports = [await navigator.serial.requestPort({ filters: [ROTO_FILTER] })];
+    const roto = await connectRoto(ports, { onMessage: fromRoto });
+    connection = roto;
+    chooseNext = false;
+    await start(roto.link, 'ROTO-CONTROL');
+  } catch (e) {
+    chooseNext = true;
+    status(e.message);
+  }
+});
+$('demo').onclick = oneAtATime(async () => {
+  await disconnect();
+  await start(new RotoLink(new FakeRoto({ withSample: true }), { onMessage: fromRoto }), 'demo');
+});
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([setupToFile(shown)], { type: 'application/json' }));
+  a.download = fileNameFor(shown);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+if (!('serial' in navigator)) {
+  $('connect').disabled = true;
+  status('This browser has no Web Serial: use Chrome or Edge. Demo still works.');
+}
+</script>
+</body>
+</html>

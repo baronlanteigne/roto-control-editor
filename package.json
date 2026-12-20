@@ -1,0 +1,14 @@
+{
+  "name": "roto-control-editor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Unofficial editor for Melbourne Instruments ROTO-CONTROL MIDI setups",
+  "license": "GPL-3.0-or-later",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "serve": "python tools/serve.py",
+    "site": "node tools/site.mjs"
+  }
+}

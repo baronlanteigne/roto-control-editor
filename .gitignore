@@ -1,0 +1,11 @@
+# local only
+/.claude/
+/reference/
+/test/local/
+/scenes/
+/roto-colours.json
+desktop.ini
+
+# built
+/_site/
+node_modules/
