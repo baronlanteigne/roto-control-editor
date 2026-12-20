@@ -1,7 +1,7 @@
 // How each palette colour looks on Roto, matched by eye: one table for its screens, one for its LEDs. No DOM.
 
 import { PALETTE } from './palette.js';
-import { hexToLab, labToHex, distance, isHex } from './colour.js';
+import { hexToLab, labToHex, labToLch, distance, isHex } from './colour.js';
 
 export const SURFACES = ['screen', 'led'];
 
@@ -10,6 +10,9 @@ export const surfaceOf = (key) => (key === 'colorScheme' ? 'screen' : 'led');
 
 const STOCK = PALETTE.map(({ rgb }) => hexToLab(rgb));
 const PULL = 44;        // how much an estimate stays at the stock colour: one match 0.15 away moves it halfway
+const DISTINCT = 28;    // two rows of the picker
+const LIGHTNESS = 0.75; // in picking those, a lighter or darker shade counts less than another hue: else there's no orange
+const GREY = 0.04;      // chroma below this: no hue to sort by
 const FILE_TYPE = 'roto-colours';
 const none = () => Array(PALETTE.length).fill(null);
 
@@ -45,10 +48,30 @@ export class Looks {
 
   /** The colour that looks most like lab (OKLab) on a surface: its index. */
   nearest(surface, lab) {
-    this.labs[surface] ??= PALETTE.map((_, i) => hexToLab(this.look(surface, i)));
+    const labs = this._labs(surface);
     let best = 0;
-    this.labs[surface].forEach((p, i) => { if (distance(p, lab) < distance(this.labs[surface][best], lab)) best = i; });
+    labs.forEach((p, i) => { if (distance(p, lab) < distance(labs[best], lab)) best = i; });
     return best;
+  }
+
+  /** The n colours that differ most on a surface, by hue, then the greys from dark to light. Fewer if the rest look the same. */
+  distinct(surface, n = DISTINCT) {
+    const lch = this._labs(surface).map(labToLch);
+    const labs = this._labs(surface).map(([L, a, b]) => [L * LIGHTNESS, a, b]);
+    const chosen = [];
+    let next = lch.reduce((best, [, c], i) => (c > lch[best][1] ? i : best), 0);   // the most vivid first
+    const gap = labs.map(() => Infinity);   // to the nearest one chosen
+    while (chosen.length < n && gap[next] > 1e-6) {
+      chosen.push(next);
+      labs.forEach((p, i) => { gap[i] = Math.min(gap[i], distance(p, labs[next])); });
+      next = gap.indexOf(Math.max(...gap));
+    }
+    const grey = (i) => lch[i][1] < GREY;
+    return chosen.sort((i, j) => grey(i) - grey(j) || (grey(i) ? lch[i][0] - lch[j][0] : lch[i][2] - lch[j][2]));
+  }
+
+  _labs(surface) {
+    return (this.labs[surface] ??= PALETTE.map((_, i) => hexToLab(this.look(surface, i))));
   }
 
   /** The stock colour, moved as the matched ones moved from theirs: the nearer, the more it counts. */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Looks, parseLooks, surfaceOf } from '../src/looks.js';
 import { DEFAULT_LOOKS } from '../src/looks-default.js';
 import { PALETTE } from '../src/palette.js';
-import { hexToLab } from '../src/colour.js';
+import { hexToLab, distance } from '../src/colour.js';
 
 const L = (hex) => hexToLab(hex)[0];
 
@@ -46,6 +46,25 @@ test('nearest goes by the look, not the stock colour', () => {
   looks.set('screen', 71, '#202020');
   looks.set('screen', 14, '#FF0000');
   assert.equal(looks.nearest('screen', hexToLab('#FF0000')), 14);
+});
+
+test('distinct: 28 that differ on Roto, and every other colour has one that looks like it', () => {
+  const looks = new Looks(DEFAULT_LOOKS);
+  for (const surface of ['screen', 'led']) {
+    const lab = (i) => hexToLab(looks.look(surface, i));
+    const few = looks.distinct(surface);
+    assert.equal(new Set(few).size, 28);
+    for (const i of few) for (const j of few) if (i !== j) assert.ok(distance(lab(i), lab(j)) > 0.09, `${surface} ${i} and ${j} look alike`);
+    PALETTE.forEach((_, i) => assert.ok(few.some((j) => distance(lab(i), lab(j)) < 0.13), `${surface} ${i}: nothing like it`));
+  }
+});
+
+test('distinct goes by the look: colours that look the same count once', () => {
+  const looks = new Looks();
+  const before = looks.distinct('led');
+  for (let i = 0; i < PALETTE.length; i++) looks.set('led', i, i < 40 ? '#FF0000' : '#0000FF');
+  assert.deepEqual(looks.distinct('led').map((i) => looks.look('led', i)), ['#FF0000', '#0000FF']);
+  assert.notDeepEqual(looks.distinct('led'), before);
 });
 
 test('export and import give the same table; a bad file says why', () => {

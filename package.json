@@ -1,6 +1,6 @@
 {
   "name": "roto-control-editor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Unofficial editor for Melbourne Instruments ROTO-CONTROL MIDI setups",

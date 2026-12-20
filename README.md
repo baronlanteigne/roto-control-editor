@@ -22,6 +22,7 @@ Not made by or affiliated with Melbourne Instruments. ROTO-CONTROL and ROTO-SETU
 - **One channel** for a whole setup
 - **Undo and redo**, on the device too
 - **Colours as they look on the device**: matched by eye for its screens and LEDs, and you can match your own
+- **Fewer colours**: a palette of the 28 that look most different on the device, instead of all 83
 - **Colour schemes**: gradients, harmonies and palettes
 - **Turn to select**: turn a knob or press a button to select it
 - The editor and the device follow each other's setup and page
